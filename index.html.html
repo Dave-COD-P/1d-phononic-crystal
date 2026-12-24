@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1D Diatomic Phononic Crystal Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            background-color: #ffffff;
+        }
+        .btn-active {
+            background-color: #0284c7 !important;
+            color: #ffffff !important;
+            border-color: #0284c7 !important;
+            box-shadow: 0 4px 12px -2px rgba(2, 132, 199, 0.35);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <!-- Main Application Card -->
+    <div class="max-w-5xl w-full flex flex-col bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+        
+        <!-- 1. Dark Navy Header -->
+        <div class="bg-slate-900 text-white px-6 py-7 sm:px-8 text-center border-b border-slate-800">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
+                1D Diatomic Phononic Crystal Simulation
+            </h1>
+            <p class="text-slate-300 font-medium text-sm sm:text-base">
+                Lattice Parameters: 
+                <span class="inline-flex items-center gap-1 mx-1"><span class="font-bold text-sky-400">M₁ = 1.0 kg</span></span> · 
+                <span class="inline-flex items-center gap-1 mx-1"><span class="font-bold text-slate-100">M₂ = 2.5 kg</span></span> · 
+                <span class="inline-flex items-center gap-1 mx-1"><span class="font-bold text-slate-300">K₁ = 1.0 N/m</span></span> · 
+                <span class="inline-flex items-center gap-1 mx-1"><span class="font-bold text-sky-300">K₂ = 2.0 N/m</span></span>
+            </p>
+        </div>
+
+        <!-- Content Area -->
+        <div class="p-5 sm:p-8 flex flex-col gap-6">
+            
+            <!-- 2. Unobstructed Canvas Container (No overlays) -->
+            <div class="w-full rounded-xl border border-slate-200 overflow-hidden shadow-inner bg-white">
+                <canvas id="physicsCanvas" class="w-full block" style="height: 240px;"></canvas>
+            </div>
+
+            <!-- 3. Dedicated Horizontal Legend Bar (Outside & Below Canvas) -->
+            <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 bg-slate-50 px-5 py-3.5 rounded-xl border border-slate-200 text-xs sm:text-sm">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-3.5 h-3.5 rounded-full bg-sky-400 border-2 border-sky-600 shrink-0"></div>
+                    <span class="text-slate-700 font-semibold">Light Mass (M₁ = 1.0 kg)</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <div class="w-5 h-5 rounded-full bg-slate-800 border-2 border-slate-950 shrink-0"></div>
+                    <span class="text-slate-700 font-semibold">Heavy Mass (M₂ = 2.5 kg)</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <svg width="28" height="12" viewBox="0 0 28 12" class="shrink-0" aria-hidden="true">
+                        <polyline points="0,6 4,6 6,2 10,10 14,2 18,10 22,2 24,6 28,6" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="2,2"/>
+                    </svg>
+                    <span class="text-slate-700 font-semibold">Weak Spring (K₁ = 1.0 N/m)</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <svg width="28" height="14" viewBox="0 0 28 14" class="shrink-0" aria-hidden="true">
+                        <polyline points="0,7 3,7 5,1 9,13 13,1 17,13 21,1 25,7 28,7" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+                    </svg>
+                    <span class="text-slate-700 font-semibold">Strong Spring (K₂ = 2.0 N/m)</span>
+                </div>
+            </div>
+
+            <!-- 4 & 5. Interactive Mode Controls & Play/Pause Toggle -->
+            <div class="flex flex-col md:flex-row items-stretch md:items-center justify-center gap-3">
+                <div class="flex flex-col sm:flex-row gap-3 justify-center flex-1">
+                    <button id="btn-acoustic" class="mode-btn btn-active px-5 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm sm:text-base hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm cursor-pointer" onclick="setMode('acoustic')">
+                        Acoustic Mode
+                    </button>
+                    <button id="btn-optical" class="mode-btn px-5 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm sm:text-base hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm cursor-pointer" onclick="setMode('optical')">
+                        Optical Mode
+                    </button>
+                    <button id="btn-bandgap" class="mode-btn px-5 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm sm:text-base hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm cursor-pointer" onclick="setMode('bandgap')">
+                        Bandgap (Evanescent) Mode
+                    </button>
+                </div>
+
+                <!-- Play / Pause Button -->
+                <button id="btn-play-pause" class="px-5 py-3 rounded-xl border-2 border-slate-800 bg-slate-900 text-white font-bold text-sm sm:text-base hover:bg-slate-800 transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer md:w-36 shrink-0" onclick="togglePlayPause()">
+                    <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+                    </svg>
+                    <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    <span id="play-pause-label">Pause</span>
+                </button>
+            </div>
+
+            <!-- 6. Mode Description Card -->
+            <div class="bg-slate-50 p-5 sm:p-6 rounded-xl border border-slate-200 shadow-sm text-center">
+                <h2 id="mode-title" class="text-lg sm:text-xl font-bold text-slate-900 mb-2">
+                    Acoustic Branch (Low Frequency)
+                </h2>
+                <p id="mode-desc" class="text-slate-600 leading-relaxed text-sm sm:text-base max-w-3xl mx-auto">
+                    Low-frequency, long-wavelength traveling wave. Adjacent masses move <strong>in phase</strong> (in the same direction simultaneously). The unit cell translates smoothly with minimal internal dispersion.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Physics Configuration
+        const N = 14; // Number of alternating point masses
+        let mode = 'acoustic';
+        let time = 0;
+        let isPlaying = true;
+
+        // Visual Constants
+        const r1 = 8;               // Radius of light mass M1
+        const r2 = 15;              // Radius of heavy mass M2
+        const M1_color = '#38bdf8'; // Sky blue
+        const M2_color = '#1e293b'; // Dark slate
+
+        // Handle responsive high-DPI canvas resizing
+        function resizeCanvas() {
+            const parent = canvas.parentElement;
+            const dpr = window.devicePixelRatio || 1;
+            const rectWidth = parent.clientWidth;
+            const rectHeight = 240;
+
+            canvas.width = rectWidth * dpr;
+            canvas.height = rectHeight * dpr;
+            canvas.style.width = `${rectWidth}px`;
+            canvas.style.height = `${rectHeight}px`;
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawFrame(); // Redraw immediately after resize (even when paused)
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Mode Descriptions
+        const modeTexts = {
+            'acoustic': {
+                title: 'Acoustic Branch (Low Frequency)',
+                desc: 'Low-frequency, long-wavelength traveling wave. Adjacent masses move <strong>in phase</strong> (in the same direction simultaneously). The unit cell translates smoothly with minimal internal dispersion.'
+            },
+            'optical': {
+                title: 'Optical Branch (High Frequency)',
+                desc: 'High-frequency standing wave. Adjacent light (<strong>M₁</strong>) and heavy (<strong>M₂</strong>) masses move <strong>180° out of phase</strong> with amplitudes inversely proportional to mass (M₁ = 15 px, M₂ = 6 px), keeping each unit cell\'s center of mass stationary.'
+            },
+            'bandgap': {
+                title: 'Acoustic Bandgap (Evanescent Wave)',
+                desc: 'Excitation at a forbidden frequency (1.0954 rad/s &lt; ω &lt; 1.7321 rad/s). Periodic impedance mismatches cause complete destructive interference, producing an <strong>evanescent wave</strong> whose amplitude decays exponentially from the left end.'
+            }
+        };
+
+        // Switch Active Mode
+        function setMode(newMode) {
+            mode = newMode;
+            time = 0;
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('btn-active');
+            });
+            document.getElementById(`btn-${newMode}`).classList.add('btn-active');
+
+            document.getElementById('mode-title').innerHTML = modeTexts[newMode].title;
+            document.getElementById('mode-desc').innerHTML = modeTexts[newMode].desc;
+
+            drawFrame();
+        }
+
+        // Play / Pause Toggle
+        function togglePlayPause() {
+            isPlaying = !isPlaying;
+            const label = document.getElementById('play-pause-label');
+            const iconPause = document.getElementById('icon-pause');
+            const iconPlay = document.getElementById('icon-play');
+
+            if (isPlaying) {
+                label.textContent = 'Pause';
+                iconPause.classList.remove('hidden');
+                iconPlay.classList.add('hidden');
+            } else {
+                label.textContent = 'Play';
+                iconPause.classList.add('hidden');
+                iconPlay.classList.remove('hidden');
+            }
+        }
+
+        // Draw Zig-Zag Spring between two attachment points
+        function drawSpring(x1, x2, y, K_type) {
+            const isStrong = K_type === 2;
+            const segments = isStrong ? 13 : 9;
+            const amplitude = isStrong ? 8 : 4;
+            const width = x2 - x1;
+            const segWidth = width / segments;
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+
+            for (let i = 1; i < segments; i++) {
+                const px = x1 + i * segWidth;
+                const py = y + (i % 2 !== 0 ? amplitude : -amplitude);
+                ctx.lineTo(px, py);
+            }
+
+            ctx.lineTo(x2, y);
+
+            ctx.strokeStyle = isStrong ? '#0284c7' : '#94a3b8';
+            ctx.lineWidth = isStrong ? 2.5 : 1.5;
+            if (!isStrong) {
+                ctx.setLineDash([2, 2]);
+            } else {
+                ctx.setLineDash([]);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Render a single frame of the oscillating lattice
+        function drawFrame() {
+            const width = canvas.parentElement.clientWidth;
+            const height = 240;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const padding = Math.min(70, Math.max(36, width * 0.08));
+            const spacing = (width - padding * 2) / (N - 1);
+            const centerY = height / 2;
+
+            // Subtle equilibrium baseline
+            ctx.beginPath();
+            ctx.moveTo(padding - 20, centerY);
+            ctx.lineTo(width - padding + 20, centerY);
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 1. Compute positions for all masses
+            const positions = [];
+            for (let i = 0; i < N; i++) {
+                const isHeavy = i % 2 !== 0;
+                let displacement = 0;
+
+                if (mode === 'acoustic') {
+                    // Traveling wave: adjacent masses move in phase
+                    const A = 22;
+                    const k = 0.25;
+                    const w = 0.055;
+                    displacement = A * Math.cos(k * i - w * time);
+                } else if (mode === 'optical') {
+                    // Standing wave: 180° out of phase, amplitudes inversely proportional to mass
+                    const w = 0.14;
+                    const phase = isHeavy ? Math.PI : 0;
+                    const amplitude = isHeavy ? 6 : 15; // M1: 15px, M2: 6px (2.5:1 ratio)
+                    displacement = amplitude * Math.cos(w * time + phase);
+                } else if (mode === 'bandgap') {
+                    // Evanescent wave decaying exponentially from the left end
+                    const A = 38;
+                    const decay = 0.35;
+                    const w = 0.11;
+                    const outOfPhase = (i % 2 === 0) ? 1 : -1;
+                    displacement = A * Math.exp(-decay * i) * outOfPhase * Math.cos(w * time);
+                }
+
+                const baseX = padding + i * spacing;
+                positions.push({
+                    x: baseX + displacement,
+                    isHeavy: isHeavy
+                });
+            }
+
+            // 2. Draw Springs
+            for (let i = 0; i < N - 1; i++) {
+                const p1 = positions[i];
+                const p2 = positions[i + 1];
+                const radius1 = p1.isHeavy ? r2 : r1;
+                const radius2 = p2.isHeavy ? r2 : r1;
+                const K_type = (i % 2 === 0) ? 1 : 2;
+
+                drawSpring(p1.x + radius1, p2.x - radius2, centerY, K_type);
+            }
+
+            // 3. Draw Masses on top of springs
+            for (let i = 0; i < N; i++) {
+                const p = positions[i];
+                const radius = p.isHeavy ? r2 : r1;
+                const fill = p.isHeavy ? M2_color : M1_color;
+                const stroke = p.isHeavy ? '#0f172a' : '#0284c7';
+
+                ctx.beginPath();
+                ctx.arc(p.x, centerY, radius, 0, Math.PI * 2);
+                ctx.fillStyle = fill;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = stroke;
+                ctx.stroke();
+            }
+        }
+
+        // Main Animation Loop
+        function animate() {
+            if (isPlaying) {
+                time += 1;
+                drawFrame();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            animate();
+        };
+    </script>
+</body>
+</html>
